@@ -162,3 +162,4 @@ if __name__ == "__main__":
     win = Stopwatch()
     win.show()
     sys.exit(app.exec_())
+
