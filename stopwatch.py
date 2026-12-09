@@ -3,10 +3,29 @@ import json
 import sys
 from pathlib import Path
 
-from PyQt5.QtCore import QElapsedTimer, QTime, QTimer, Qt
-from PyQt5.QtGui import QFont, QKeySequence
-from PyQt5.QtWidgets import (QApplication, QHBoxLayout, QLabel, QListWidget,
-                             QPushButton, QShortcut, QVBoxLayout, QWidget)
+try:
+    from PyQt5.QtCore import QElapsedTimer, QTime, QTimer, Qt  # type: ignore
+    from PyQt5.QtGui import QFont, QKeySequence  # type: ignore
+    from PyQt5.QtWidgets import (QApplication, QHBoxLayout, QLabel, QListWidget,  # type: ignore
+                                 QPushButton, QShortcut, QVBoxLayout, QWidget)
+except ImportError:
+    try:
+        from PySide6.QtCore import QElapsedTimer, QTime, QTimer, Qt  # type: ignore
+        from PySide6.QtGui import QFont, QKeySequence  # type: ignore
+        from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel,  # type: ignore
+                                       QListWidget, QPushButton, QShortcut,
+                                       QVBoxLayout, QWidget)
+    except ImportError:
+        from PyQt6.QtCore import QElapsedTimer, QTime, QTimer, Qt as _Qt  # type: ignore
+        from PyQt6.QtGui import QFont, QKeySequence  # type: ignore
+        from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel,  # type: ignore
+                                     QListWidget, QPushButton, QShortcut,
+                                     QVBoxLayout, QWidget)
+
+        class Qt:
+            AlignCenter = _Qt.AlignmentFlag.AlignCenter
+            NoFocus = _Qt.FocusPolicy.NoFocus
+            Key_Space = _Qt.Key.Key_Space
 
 RECORD_FILE = Path(__file__).with_name("record.json")
 

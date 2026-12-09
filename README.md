@@ -20,13 +20,13 @@ python stopwatch.py
 ## ตารางแบ่งงาน (กรอกชื่อสมาชิก)
 | งาน | ผู้รับผิดชอบ | Branch |
 |---|---|---|
-| Layout + ปุ่มพื้นฐาน (Checkpoint 1-2) | | `feature/base-ui` |
-| QTimer + update_display (3-4) | | `feature/timer` |
-| Stop/Reset (5) | | `feature/stop-reset` |
-| Challenge 1: Lap | | `feature/lap` |
-| Challenge 2: Longest record | | `feature/record` |
-| Challenge 3: QShortcut | | `feature/shortcut` |
-| Bonus | | `feature/bonus-xxx` |
+| Layout + ปุ่มพื้นฐาน (Checkpoint 1-2) |6713066 | `feature/base-ui` |
+| QTimer + update_display (3-4) |6713066| `feature/timer` |
+| Stop/Reset (5) |Peeraphat| `feature/stop-reset` |
+| Challenge 1: Lap |Peetaphat| `feature/lap` |
+| Challenge 2: Longest record |Kasidetch| `feature/record` |
+| Challenge 3: QShortcut |Kasidetch| `feature/shortcut` |
+| Bonus |Patteera| `feature/bonus-xxx` |
 
 ## ขั้นตอนทำงานร่วมกันบน GitHub
 1. หัวหน้ากลุ่ม: สร้าง Repo บน GitHub → Settings → Collaborators → เชิญเพื่อน + อาจารย์
