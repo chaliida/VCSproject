@@ -175,11 +175,30 @@ class Stopwatch(QWidget):
             self.weather_btn.setText(f"Bangkok: {temp} °C")
         except Exception:
             self.weather_btn.setText("Weather unavailable")
+
+    def setup_clock(self):
+        self.clock_label = QLabel()
+        self.clock_label.setAlignment(Qt.AlignCenter)
+        self.clock_label.setFont(QFont("Segoe UI", 16, QFont.Bold))
+
+        self.clock_timer = QTimer(self)
+        self.clock_timer.timeout.connect(self.update_clock)
+        self.clock_timer.start(1000)
+
+        self.update_clock()
+
+    def update_clock(self):
+        now = datetime.now(BKK)
+        self.clock_label.setText(
+            "Bangkok Time: " + now.strftime("%H:%M:%S")
+        )
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     win = Stopwatch()
     win.show()
     sys.exit(app.exec_())
+
 
 
 import json
