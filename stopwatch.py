@@ -1,3 +1,6 @@
+feature/Theme
+
+
 """Project 20: PyQt5 Stopwatch (+ Lap, Longest-time record, Space shortcut)"""
 import json
 import sys
@@ -182,57 +185,78 @@ if __name__ == "__main__":
 
 
 import json
+main
 import sys
+import json
 import random
 import math
 from pathlib import Path
 
-# ==========================================
-# IMPORT PYQT / PYSIDE
-# ==========================================
+
+# PYQT COMPATIBILITY
+
 
 try:
-    from PyQt5.QtCore import QElapsedTimer, QTimer, Qt, QPointF
+    from PyQt5.QtCore import Qt, QTimer, QElapsedTimer, QPointF
     from PyQt5.QtGui import QFont, QKeySequence, QColor, QPainter, QPen
     from PyQt5.QtWidgets import (
         QApplication, QWidget, QLabel, QPushButton,
-        QListWidget, QHBoxLayout, QVBoxLayout,
-        QShortcut
+        QListWidget, QHBoxLayout, QVBoxLayout, QShortcut
     )
     BINDING = "PyQt5"
 
 except ImportError:
     try:
-        from PySide6.QtCore import QElapsedTimer, QTimer, Qt, QPointF
-        from PySide6.QtGui import QFont, QKeySequence, QColor, QPainter, QPen
+        from PySide6.QtCore import Qt, QTimer, QElapsedTimer, QPointF
+        from PySide6.QtGui import (
+            QFont, QKeySequence, QColor, QPainter, QPen, QShortcut
+        )
         from PySide6.QtWidgets import (
             QApplication, QWidget, QLabel, QPushButton,
-            QListWidget, QHBoxLayout, QVBoxLayout,
-            QShortcut
+            QListWidget, QHBoxLayout, QVBoxLayout
         )
         BINDING = "PySide6"
 
     except ImportError:
-        from PyQt6.QtCore import QElapsedTimer, QTimer, Qt, QPointF
-        from PyQt6.QtGui import QFont, QKeySequence, QColor, QPainter, QPen
+        from PyQt6.QtCore import Qt, QTimer, QElapsedTimer, QPointF
+        from PyQt6.QtGui import (
+            QFont, QKeySequence, QColor, QPainter, QPen, QShortcut
+        )
         from PyQt6.QtWidgets import (
             QApplication, QWidget, QLabel, QPushButton,
-            QListWidget, QHBoxLayout, QVBoxLayout,
-            QShortcut
+            QListWidget, QHBoxLayout, QVBoxLayout
         )
         BINDING = "PyQt6"
 
 
-# ==========================================
+
+# QT VERSION CONSTANTS
+
+
+if BINDING == "PyQt5":
+    ALIGN_CENTER = Qt.AlignCenter
+    NO_FOCUS = Qt.NoFocus
+    NO_PEN = Qt.NoPen
+    ANTIALIAS = QPainter.Antialiasing
+    FONT_BOLD = QFont.Bold
+else:
+    ALIGN_CENTER = Qt.AlignmentFlag.AlignCenter
+    NO_FOCUS = Qt.FocusPolicy.NoFocus
+    NO_PEN = Qt.PenStyle.NoPen
+    ANTIALIAS = QPainter.RenderHint.Antialiasing
+    FONT_BOLD = QFont.Weight.Bold
+
+
+
 # FILE
-# ==========================================
+
 
 RECORD_FILE = Path(__file__).with_name("record.json")
 
 
-# ==========================================
+
 # TIME FORMAT
-# ==========================================
+
 
 def format_ms(ms):
     cs = ms // 10
@@ -243,11 +267,11 @@ def format_ms(ms):
     return f"{h:02d}:{m:02d}:{s:02d}.{cs:02d}"
 
 
-# ==========================================
-# CHRISTMAS STOPWATCH
-# ==========================================
 
-class ChristmasStopwatch(QWidget):
+# STOPWATCH
+
+
+class Stopwatch(QWidget):
 
     def __init__(self):
         super().__init__()
@@ -256,6 +280,7 @@ class ChristmasStopwatch(QWidget):
         self.resize(760, 650)
         self.setMinimumSize(600, 550)
 
+        # Stopwatch data
         self.elapsed = 0
         self.last_lap_ms = 0
         self.lap_count = 0
@@ -265,12 +290,13 @@ class ChristmasStopwatch(QWidget):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_display)
 
+        # Record
         self.longest_ms = self.load_record()
 
-        # Snow particles
+        # Snow
         self.snowflakes = []
 
-        for i in range(70):
+        for _ in range(90):
             self.snowflakes.append({
                 "x": random.randint(0, 760),
                 "y": random.randint(0, 650),
@@ -278,7 +304,7 @@ class ChristmasStopwatch(QWidget):
                 "size": random.randint(2, 5)
             })
 
-        # Christmas light animation
+        # Christmas lights
         self.light_colors = [
             QColor("#FF3333"),
             QColor("#FFD700"),
@@ -288,44 +314,53 @@ class ChristmasStopwatch(QWidget):
 
         self.light_phase = 0
 
-        # UI
+        # Create interface
         self.init_ui()
         self.apply_theme()
         self.init_shortcuts()
         self.refresh_record_label()
 
-        # Animation timer
+        # Animation
         self.animation_timer = QTimer(self)
-        self.animation_timer.timeout.connect(self.animate_background)
+        self.animation_timer.timeout.connect(
+            self.animate_background
+        )
         self.animation_timer.start(40)
 
-    # ======================================
-    # UI
-    # ======================================
+  
+    # USER INTERFACE
+  
 
     def init_ui(self):
 
-        self.title_label = QLabel("🎄 CHRISTMAS STOPWATCH 🎄")
-        self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter if BINDING != "PyQt5" else Qt.AlignCenter)
+        self.title_label = QLabel(
+            "CHRISTMAS STOPWATCH"
+        )
+        self.title_label.setAlignment(ALIGN_CENTER)
         self.title_label.setFont(
-            QFont("Segoe UI", 25, QFont.Weight.Bold if BINDING != "PyQt5" else QFont.Bold)
+            QFont("Segoe UI", 25, FONT_BOLD)
         )
 
-        self.subtitle_label = QLabel("Merry Christmas & Happy New Year!")
-        self.subtitle_label.setAlignment(Qt.AlignmentFlag.AlignCenter if BINDING != "PyQt5" else Qt.AlignCenter)
-        self.subtitle_label.setFont(QFont("Segoe UI", 12))
+        self.subtitle_label = QLabel(
+            "MERRY CHRISTMAS & HAPPY NEW YEAR"
+        )
+        self.subtitle_label.setAlignment(ALIGN_CENTER)
+        self.subtitle_label.setFont(
+            QFont("Segoe UI", 11)
+        )
 
+        # Stopwatch display
         self.time_label = QLabel(format_ms(0))
-        self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter if BINDING != "PyQt5" else Qt.AlignCenter)
+        self.time_label.setAlignment(ALIGN_CENTER)
         self.time_label.setFont(
-            QFont("Segoe UI", 55, QFont.Weight.Bold if BINDING != "PyQt5" else QFont.Bold)
+            QFont("Segoe UI", 52, FONT_BOLD)
         )
 
         # Buttons
-        self.start_btn = QPushButton("▶ START")
-        self.stop_btn = QPushButton("■ STOP")
-        self.reset_btn = QPushButton("↻ RESET")
-        self.lap_btn = QPushButton("🏁 LAP")
+        self.start_btn = QPushButton("START")
+        self.stop_btn = QPushButton("STOP")
+        self.reset_btn = QPushButton("RESET")
+        self.lap_btn = QPushButton("LAP")
 
         for btn in (
             self.start_btn,
@@ -333,11 +368,9 @@ class ChristmasStopwatch(QWidget):
             self.reset_btn,
             self.lap_btn
         ):
-            btn.setFont(QFont("Segoe UI", 15))
+            btn.setFont(QFont("Segoe UI", 14, FONT_BOLD))
             btn.setMinimumHeight(55)
-            btn.setFocusPolicy(
-                Qt.FocusPolicy.NoFocus if BINDING != "PyQt5" else Qt.NoFocus
-            )
+            btn.setFocusPolicy(NO_FOCUS)
 
         self.start_btn.clicked.connect(self.start)
         self.stop_btn.clicked.connect(self.stop)
@@ -356,44 +389,37 @@ class ChristmasStopwatch(QWidget):
 
         # Record
         self.record_label = QLabel()
-        self.record_label.setAlignment(
-            Qt.AlignmentFlag.AlignCenter if BINDING != "PyQt5" else Qt.AlignCenter
+        self.record_label.setAlignment(ALIGN_CENTER)
+
+        # Lap history
+        self.lap_title = QLabel("LAP HISTORY")
+        self.lap_title.setAlignment(ALIGN_CENTER)
+        self.lap_title.setFont(
+            QFont("Segoe UI", 15, FONT_BOLD)
         )
 
-        # Lap list
         self.lap_list = QListWidget()
-
-        self.lap_list.setMinimumHeight(200)
-        self.lap_list.setFocusPolicy(
-            Qt.FocusPolicy.NoFocus if BINDING != "PyQt5" else Qt.NoFocus
-        )
-
-        self.lap_title = QLabel("❄ LAP HISTORY ❄")
-        self.lap_title.setAlignment(
-            Qt.AlignmentFlag.AlignCenter if BINDING != "PyQt5" else Qt.AlignCenter
-        )
-        self.lap_title.setFont(QFont("Segoe UI", 15, QFont.Bold))
+        self.lap_list.setFocusPolicy(NO_FOCUS)
 
         # Layout
         layout = QVBoxLayout(self)
 
-        layout.addSpacing(15)
         layout.addWidget(self.title_label)
         layout.addWidget(self.subtitle_label)
         layout.addSpacing(15)
         layout.addWidget(self.time_label)
-        layout.addSpacing(15)
+        layout.addSpacing(12)
         layout.addLayout(button_layout)
         layout.addWidget(self.record_label)
         layout.addWidget(self.lap_title)
         layout.addWidget(self.lap_list)
 
-        layout.setContentsMargins(25, 20, 25, 20)
+        layout.setContentsMargins(25, 38, 25, 20)
         layout.setSpacing(12)
 
-    # ======================================
+   
     # CHRISTMAS THEME
-    # ======================================
+   
 
     def apply_theme(self):
 
@@ -404,41 +430,36 @@ class ChristmasStopwatch(QWidget):
                 font-family: Segoe UI;
             }
 
-            QLabel {
-                color: #FFF8E7;
-            }
-
-            QPushButton {
-                color: white;
-                border-radius: 12px;
-                padding: 10px;
-                font-size: 15px;
-                font-weight: bold;
-            }
-
-            QPushButton:hover {
-                border: 2px solid #FFD700;
-            }
-
             QListWidget {
                 background-color: #18382B;
                 border: 2px solid #C5A044;
                 border-radius: 12px;
-                color: white;
+                color: #FFFFFF;
                 font-size: 14px;
                 padding: 8px;
             }
 
             QListWidget::item {
-                padding: 8px;
+                padding: 9px;
                 border-bottom: 1px solid #315340;
             }
 
             QListWidget::item:selected {
                 background-color: #A83232;
             }
+
+            QPushButton {
+                color: white;
+                border-radius: 12px;
+                padding: 10px;
+            }
+
+            QPushButton:hover {
+                border: 2px solid #FFD700;
+            }
         """)
 
+        # Title
         self.title_label.setStyleSheet("""
             color: #FFD700;
             background: transparent;
@@ -449,6 +470,7 @@ class ChristmasStopwatch(QWidget):
             background: transparent;
         """)
 
+        # Time display
         self.time_label.setStyleSheet("""
             background-color: #18382B;
             color: #FFD700;
@@ -457,6 +479,7 @@ class ChristmasStopwatch(QWidget):
             padding: 20px;
         """)
 
+        # Start
         self.start_btn.setStyleSheet("""
             QPushButton {
                 background-color: #237A45;
@@ -466,6 +489,7 @@ class ChristmasStopwatch(QWidget):
             }
         """)
 
+        # Stop
         self.stop_btn.setStyleSheet("""
             QPushButton {
                 background-color: #A83232;
@@ -475,6 +499,7 @@ class ChristmasStopwatch(QWidget):
             }
         """)
 
+        # Reset
         self.reset_btn.setStyleSheet("""
             QPushButton {
                 background-color: #B68A32;
@@ -485,6 +510,7 @@ class ChristmasStopwatch(QWidget):
             }
         """)
 
+        # Lap
         self.lap_btn.setStyleSheet("""
             QPushButton {
                 background-color: #315C48;
@@ -500,34 +526,53 @@ class ChristmasStopwatch(QWidget):
             font-size: 16px;
             font-weight: bold;
             padding: 8px;
+            background: transparent;
         """)
 
-    # ======================================
+        self.lap_title.setStyleSheet("""
+            color: #FFD700;
+            background: transparent;
+        """)
+
+
     # KEYBOARD SHORTCUT
-    # ======================================
+  
 
     def init_shortcuts(self):
 
-        self.space = QShortcut(QKeySequence("Space"), self)
+        self.space = QShortcut(
+            QKeySequence("Space"), self
+        )
+
         self.space.activated.connect(self.toggle)
 
-    # ======================================
-    # STOPWATCH FUNCTIONS
-    # ======================================
+
+    # START
+
 
     def start(self):
 
         if not self.timer.isActive():
+
             self.clock.start()
             self.timer.start(10)
+
+    
+    # STOP
+   
 
     def stop(self):
 
         if self.timer.isActive():
+
             self.update_display()
             self.timer.stop()
 
         self.check_record()
+
+    
+    # RESET
+   
 
     def reset(self):
 
@@ -541,6 +586,10 @@ class ChristmasStopwatch(QWidget):
 
         self.time_label.setText(format_ms(0))
 
+  
+    # TOGGLE
+   
+
     def toggle(self):
 
         if self.timer.isActive():
@@ -548,15 +597,19 @@ class ChristmasStopwatch(QWidget):
         else:
             self.start()
 
+    # UPDATE TIME
+  
+
     def update_display(self):
 
         self.elapsed += self.clock.restart()
 
-        self.time_label.setText(format_ms(self.elapsed))
+        self.time_label.setText(
+            format_ms(self.elapsed)
+        )
 
-    # ======================================
     # LAP
-    # ======================================
+    
 
     def lap(self):
 
@@ -577,85 +630,108 @@ class ChristmasStopwatch(QWidget):
 
         self.lap_list.scrollToBottom()
 
-    # ======================================
-    # RECORD
-    # ======================================
+ 
+    # LOAD RECORD
+   
 
     def load_record(self):
 
         try:
-            return int(
-                json.loads(
-                    RECORD_FILE.read_text(encoding="utf-8")
-                )["longest_ms"]
+            data = json.loads(
+                RECORD_FILE.read_text(encoding="utf-8")
             )
+
+            return int(data["longest_ms"])
 
         except (
             FileNotFoundError,
             KeyError,
             ValueError,
+            TypeError,
             json.JSONDecodeError,
-            TypeError
+            OSError
         ):
             return 0
 
+    
+    # CHECK RECORD
+
+
     def check_record(self):
 
-        if self.elapsed > self.longest_ms:
+        current = self.elapsed
 
-            self.longest_ms = self.elapsed
+        if current > self.longest_ms:
 
-            RECORD_FILE.write_text(
-                json.dumps(
-                    {"longest_ms": self.longest_ms},
-                    indent=4
-                ),
-                encoding="utf-8"
-            )
+            self.longest_ms = current
+
+            try:
+                RECORD_FILE.write_text(
+                    json.dumps(
+                        {"longest_ms": current},
+                        indent=4
+                    ),
+                    encoding="utf-8"
+                )
+
+            except OSError as error:
+                print("Cannot save record:", error)
 
             self.refresh_record_label()
+
+   
+    # RECORD LABEL
+
 
     def refresh_record_label(self):
 
         self.record_label.setText(
-            f"🏆 LONGEST RECORD: {format_ms(self.longest_ms)}"
+            f"RECORD: {format_ms(self.longest_ms)}"
         )
 
-    # ======================================
-    # CHRISTMAS ANIMATION
-    # ======================================
+ 
+    # SNOW ANIMATION
+
 
     def animate_background(self):
 
-        # Snow movement
         for snow in self.snowflakes:
 
             snow["y"] += snow["speed"]
-            snow["x"] += math.sin(snow["y"] / 30) * 0.5
+
+            snow["x"] += math.sin(
+                snow["y"] / 30
+            ) * 0.5
 
             if snow["y"] > self.height():
-                snow["y"] = -5
-                snow["x"] = random.randint(0, self.width())
 
-        # Christmas lights
+                snow["y"] = -5
+
+                snow["x"] = random.randint(
+                    0, self.width()
+                )
+
         self.light_phase += 1
 
         self.update()
 
-    # ======================================
-    # DRAW SNOW AND LIGHTS
-    # ======================================
 
+    # DRAW CHRISTMAS LIGHTS & SNOW
+   
     def paintEvent(self, event):
 
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing if BINDING != "PyQt5" else QPainter.Antialiasing)
+
+        painter.setRenderHint(ANTIALIAS)
 
         # Snow
+        painter.setPen(NO_PEN)
+
         for snow in self.snowflakes:
 
-            painter.setBrush(QColor(255, 255, 255, 190))
-            painter.setPen(Qt.PenStyle.NoPen if BINDING != "PyQt5" else Qt.NoPen)
+            painter.setBrush(
+                QColor(255, 255, 255, 190)
+            )
 
             painter.drawEllipse(
                 QPointF(snow["x"], snow["y"]),
@@ -663,52 +739,67 @@ class ChristmasStopwatch(QWidget):
                 snow["size"]
             )
 
-        # Christmas light string
-        width = self.width()
+        # Christmas light wire
+        painter.setPen(
+            QPen(QColor("#C5A044"), 2)
+        )
 
-        painter.setPen(QPen(QColor("#C5A044"), 2))
-        painter.drawLine(0, 10, width, 10)
+        painter.drawLine(
+            0, 12, self.width(), 12
+        )
 
+        # Christmas bulbs
         for i in range(12):
 
-            x = i * (width / 11)
+            x = i * (
+                self.width() / 11
+            )
 
             color = self.light_colors[
-                (i + self.light_phase // 5) % len(self.light_colors)
+                (i + self.light_phase // 5)
+                % len(self.light_colors)
             ]
 
+            painter.setPen(NO_PEN)
             painter.setBrush(color)
-            painter.setPen(Qt.PenStyle.NoPen if BINDING != "PyQt5" else Qt.NoPen)
 
             painter.drawEllipse(
-                QPointF(x, 15),
+                QPointF(x, 17),
                 6,
                 8
             )
 
         painter.end()
 
-    # ======================================
-    # CLOSE EVENT
-    # ======================================
+  
+    # CLOSE
+   
 
     def closeEvent(self, event):
 
         self.stop()
+
+        self.animation_timer.stop()
+
         event.accept()
 
 
-# ==========================================
-# RUN APPLICATION
-# ==========================================
+
+# MAIN
+
 
 if __name__ == "__main__":
 
     app = QApplication(sys.argv)
 
-    app.setApplicationName("Christmas Stopwatch")
+    app.setApplicationName(
+        "Christmas Stopwatch"
+    )
 
-    window = ChristmasStopwatch()
+    window = Stopwatch()
     window.show()
 
-    sys.exit(app.exec() if BINDING != "PyQt5" else app.exec_())
+    if BINDING == "PyQt5":
+        sys.exit(app.exec_())
+    else:
+        sys.exit(app.exec())
