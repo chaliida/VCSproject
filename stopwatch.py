@@ -1,9 +1,11 @@
 
 
+"""Project 20: Christmas Stopwatch"""
 
-"""Project 20: PyQt5 Stopwatch (+ Lap, Longest-time record, Space shortcut)"""
 import json
 import sys
+ feature/bonus-clock
+
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -208,50 +210,75 @@ import json
 main
 import sys
 import json
+main
 import random
 import math
 from pathlib import Path
+import requests
 
-
-# PYQT COMPATIBILITY
-
+# ---------- Import PyQt ----------
 
 try:
-    from PyQt5.QtCore import Qt, QTimer, QElapsedTimer, QPointF
-    from PyQt5.QtGui import QFont, QKeySequence, QColor, QPainter, QPen
+    from PyQt5.QtCore import QElapsedTimer, QTime, QTimer, Qt, QPointF
+    from PyQt5.QtGui import QFont, QKeySequence, QPainter, QColor
     from PyQt5.QtWidgets import (
-        QApplication, QWidget, QLabel, QPushButton,
-        QListWidget, QHBoxLayout, QVBoxLayout, QShortcut
+        QApplication,
+        QHBoxLayout,
+        QLabel,
+        QListWidget,
+        QPushButton,
+        QShortcut,
+        QVBoxLayout,
+        QWidget
     )
+
     BINDING = "PyQt5"
 
 except ImportError:
     try:
-        from PySide6.QtCore import Qt, QTimer, QElapsedTimer, QPointF
+        from PySide6.QtCore import QElapsedTimer, QTime, QTimer, Qt, QPointF
         from PySide6.QtGui import (
-            QFont, QKeySequence, QColor, QPainter, QPen, QShortcut
+            QFont,
+            QKeySequence,
+            QPainter,
+            QColor,
+            QShortcut
         )
         from PySide6.QtWidgets import (
-            QApplication, QWidget, QLabel, QPushButton,
-            QListWidget, QHBoxLayout, QVBoxLayout
+            QApplication,
+            QHBoxLayout,
+            QLabel,
+            QListWidget,
+            QPushButton,
+            QVBoxLayout,
+            QWidget
         )
+
         BINDING = "PySide6"
 
     except ImportError:
-        from PyQt6.QtCore import Qt, QTimer, QElapsedTimer, QPointF
+        from PyQt6.QtCore import QElapsedTimer, QTime, QTimer, Qt, QPointF
         from PyQt6.QtGui import (
-            QFont, QKeySequence, QColor, QPainter, QPen, QShortcut
+            QFont,
+            QKeySequence,
+            QPainter,
+            QColor,
+            QShortcut
         )
         from PyQt6.QtWidgets import (
-            QApplication, QWidget, QLabel, QPushButton,
-            QListWidget, QHBoxLayout, QVBoxLayout
+            QApplication,
+            QHBoxLayout,
+            QLabel,
+            QListWidget,
+            QPushButton,
+            QVBoxLayout,
+            QWidget
         )
+
         BINDING = "PyQt6"
 
 
-
-# QT VERSION CONSTANTS
-
+# ---------- Qt Version Constants ----------
 
 if BINDING == "PyQt5":
     ALIGN_CENTER = Qt.AlignCenter
@@ -259,6 +286,7 @@ if BINDING == "PyQt5":
     NO_PEN = Qt.NoPen
     ANTIALIAS = QPainter.Antialiasing
     FONT_BOLD = QFont.Bold
+
 else:
     ALIGN_CENTER = Qt.AlignmentFlag.AlignCenter
     NO_FOCUS = Qt.FocusPolicy.NoFocus
@@ -267,18 +295,16 @@ else:
     FONT_BOLD = QFont.Weight.Bold
 
 
-
-# FILE
-
+# ---------- Record File ----------
 
 RECORD_FILE = Path(__file__).with_name("record.json")
 
 
+# ---------- Time Format ----------
 
-# TIME FORMAT
+def format_ms(ms: int) -> str:
+    """แปลง milliseconds เป็น hh:mm:ss.cc"""
 
-
-def format_ms(ms):
     cs = ms // 10
     h, rem = divmod(cs, 360000)
     m, rem = divmod(rem, 6000)
@@ -287,9 +313,7 @@ def format_ms(ms):
     return f"{h:02d}:{m:02d}:{s:02d}.{cs:02d}"
 
 
-
-# STOPWATCH
-
+# ---------- Stopwatch Class ----------
 
 class Stopwatch(QWidget):
 
@@ -300,17 +324,18 @@ class Stopwatch(QWidget):
         self.resize(760, 650)
         self.setMinimumSize(600, 550)
 
-        # Stopwatch data
-        self.elapsed = 0
-        self.last_lap_ms = 0
-        self.lap_count = 0
-
+        # Stopwatch
+        self.time = QTime(0, 0, 0)
         self.clock = QElapsedTimer()
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_display)
 
-        # Record
+        # Lap
+        self.last_lap_ms = 0
+        self.lap_count = 0
+
+        # Longest record
         self.longest_ms = self.load_record()
 
         # Snow
@@ -342,104 +367,119 @@ class Stopwatch(QWidget):
 
         # Animation
         self.animation_timer = QTimer(self)
+
         self.animation_timer.timeout.connect(
             self.animate_background
         )
+
         self.animation_timer.start(40)
 
-  
-    # USER INTERFACE
-  
+
+    # ---------- User Interface ----------
 
     def init_ui(self):
 
-        self.title_label = QLabel(
-            "CHRISTMAS STOPWATCH"
-        )
+        # Title
+        self.title_label = QLabel("Christmas Stopwatch")
         self.title_label.setAlignment(ALIGN_CENTER)
         self.title_label.setFont(
-            QFont("Segoe UI", 25, FONT_BOLD)
+            QFont("Segoe UI", 30, FONT_BOLD)
         )
 
+        # Subtitle
         self.subtitle_label = QLabel(
-            "MERRY CHRISTMAS & HAPPY NEW YEAR"
+            "Merry Christmas & Happy New Year"
         )
+
         self.subtitle_label.setAlignment(ALIGN_CENTER)
         self.subtitle_label.setFont(
-            QFont("Segoe UI", 11)
+            QFont("Segoe UI", 14)
         )
 
-        # Stopwatch display
+        # Time display
         self.time_label = QLabel(format_ms(0))
         self.time_label.setAlignment(ALIGN_CENTER)
+
         self.time_label.setFont(
-            QFont("Segoe UI", 52, FONT_BOLD)
+            QFont("Segoe UI", 60, FONT_BOLD)
         )
 
         # Buttons
-        self.start_btn = QPushButton("START")
-        self.stop_btn = QPushButton("STOP")
-        self.reset_btn = QPushButton("RESET")
-        self.lap_btn = QPushButton("LAP")
+        self.start_btn = QPushButton("Start")
+        self.stop_btn = QPushButton("Stop")
+        self.reset_btn = QPushButton("Reset")
+        self.lap_btn = QPushButton("Lap")
+        self.weather_btn = QPushButton("Weather")
 
-        for btn in (
+        all_buttons = (
             self.start_btn,
             self.stop_btn,
             self.reset_btn,
-            self.lap_btn
-        ):
-            btn.setFont(QFont("Segoe UI", 14, FONT_BOLD))
-            btn.setMinimumHeight(55)
-            btn.setFocusPolicy(NO_FOCUS)
+            self.lap_btn,
+            self.weather_btn
+        )
 
+        for button in all_buttons:
+
+            button.setFont(
+                QFont("Segoe UI", 16, FONT_BOLD)
+            )
+
+            button.setFocusPolicy(NO_FOCUS)
+            button.setMinimumHeight(50)
+
+        # Connect buttons
         self.start_btn.clicked.connect(self.start)
         self.stop_btn.clicked.connect(self.stop)
         self.reset_btn.clicked.connect(self.reset)
         self.lap_btn.clicked.connect(self.lap)
 
-        button_layout = QHBoxLayout()
-
-        for btn in (
-            self.start_btn,
-            self.stop_btn,
-            self.reset_btn,
-            self.lap_btn
-        ):
-            button_layout.addWidget(btn)
-
-        # Record
-        self.record_label = QLabel()
-        self.record_label.setAlignment(ALIGN_CENTER)
-
-        # Lap history
-        self.lap_title = QLabel("LAP HISTORY")
-        self.lap_title.setAlignment(ALIGN_CENTER)
-        self.lap_title.setFont(
-            QFont("Segoe UI", 15, FONT_BOLD)
+        self.weather_btn.clicked.connect(
+            self.show_weather
         )
 
+        # Button layout
+        buttons = QHBoxLayout()
+
+        for button in all_buttons:
+            buttons.addWidget(button)
+
+        # Lap title
+        self.lap_title = QLabel("Lap Records")
+
+        self.lap_title.setFont(
+            QFont("Segoe UI", 16, FONT_BOLD)
+        )
+
+        # Lap list
         self.lap_list = QListWidget()
         self.lap_list.setFocusPolicy(NO_FOCUS)
 
-        # Layout
+        # Longest record
+        self.record_label = QLabel()
+
+        self.record_label.setFont(
+            QFont("Segoe UI", 14)
+        )
+
+        self.record_label.setAlignment(ALIGN_CENTER)
+
+        # Main layout
         layout = QVBoxLayout(self)
+
+        layout.setContentsMargins(25, 35, 25, 25)
+        layout.setSpacing(12)
 
         layout.addWidget(self.title_label)
         layout.addWidget(self.subtitle_label)
-        layout.addSpacing(15)
         layout.addWidget(self.time_label)
-        layout.addSpacing(12)
-        layout.addLayout(button_layout)
+        layout.addLayout(buttons)
         layout.addWidget(self.record_label)
         layout.addWidget(self.lap_title)
         layout.addWidget(self.lap_list)
 
-        layout.setContentsMargins(25, 38, 25, 20)
-        layout.setSpacing(12)
 
-   
-    # CHRISTMAS THEME
-   
+    # ---------- Christmas Theme ----------
 
     def apply_theme(self):
 
@@ -485,6 +525,7 @@ class Stopwatch(QWidget):
             background: transparent;
         """)
 
+        # Subtitle
         self.subtitle_label.setStyleSheet("""
             color: #D8E8D8;
             background: transparent;
@@ -499,48 +540,65 @@ class Stopwatch(QWidget):
             padding: 20px;
         """)
 
-        # Start
+        # Start button
         self.start_btn.setStyleSheet("""
             QPushButton {
                 background-color: #237A45;
             }
+
             QPushButton:hover {
                 background-color: #2FA65C;
             }
         """)
 
-        # Stop
+        # Stop button
         self.stop_btn.setStyleSheet("""
             QPushButton {
                 background-color: #A83232;
             }
+
             QPushButton:hover {
                 background-color: #D94444;
             }
         """)
 
-        # Reset
+        # Reset button
         self.reset_btn.setStyleSheet("""
             QPushButton {
                 background-color: #B68A32;
                 color: #10251D;
             }
+
             QPushButton:hover {
                 background-color: #E5B94F;
             }
         """)
 
-        # Lap
+        # Lap button
         self.lap_btn.setStyleSheet("""
             QPushButton {
                 background-color: #315C48;
                 border: 1px solid #C5A044;
             }
+
             QPushButton:hover {
                 background-color: #477A5C;
             }
         """)
 
+        # Weather button
+        self.weather_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #315A75;
+                border: 1px solid #C5A044;
+            }
+
+            QPushButton:hover {
+                background-color: #427D9E;
+            }
+        """)
+
+        # Longest record
         self.record_label.setStyleSheet("""
             color: #FFD700;
             font-size: 16px;
@@ -549,169 +607,14 @@ class Stopwatch(QWidget):
             background: transparent;
         """)
 
+        # Lap title
         self.lap_title.setStyleSheet("""
             color: #FFD700;
             background: transparent;
         """)
 
 
-    # KEYBOARD SHORTCUT
-  
-
-    def init_shortcuts(self):
-
-        self.space = QShortcut(
-            QKeySequence("Space"), self
-        )
-
-        self.space.activated.connect(self.toggle)
-
-
-    # START
-
-
-    def start(self):
-
-        if not self.timer.isActive():
-
-            self.clock.start()
-            self.timer.start(10)
-
-    
-    # STOP
-   
-
-    def stop(self):
-
-        if self.timer.isActive():
-
-            self.update_display()
-            self.timer.stop()
-
-        self.check_record()
-
-    
-    # RESET
-   
-
-    def reset(self):
-
-        self.stop()
-
-        self.elapsed = 0
-        self.last_lap_ms = 0
-        self.lap_count = 0
-
-        self.lap_list.clear()
-
-        self.time_label.setText(format_ms(0))
-
-  
-    # TOGGLE
-   
-
-    def toggle(self):
-
-        if self.timer.isActive():
-            self.stop()
-        else:
-            self.start()
-
-    # UPDATE TIME
-  
-
-    def update_display(self):
-
-        self.elapsed += self.clock.restart()
-
-        self.time_label.setText(
-            format_ms(self.elapsed)
-        )
-
-    # LAP
-    
-
-    def lap(self):
-
-        if not self.timer.isActive():
-            return
-
-        total = self.elapsed
-        split = total - self.last_lap_ms
-
-        self.last_lap_ms = total
-        self.lap_count += 1
-
-        self.lap_list.addItem(
-            f"❄ Lap {self.lap_count:02d}   "
-            f"{format_ms(split)}   "
-            f"(Total: {format_ms(total)})"
-        )
-
-        self.lap_list.scrollToBottom()
-
- 
-    # LOAD RECORD
-   
-
-    def load_record(self):
-
-        try:
-            data = json.loads(
-                RECORD_FILE.read_text(encoding="utf-8")
-            )
-
-            return int(data["longest_ms"])
-
-        except (
-            FileNotFoundError,
-            KeyError,
-            ValueError,
-            TypeError,
-            json.JSONDecodeError,
-            OSError
-        ):
-            return 0
-
-    
-    # CHECK RECORD
-
-
-    def check_record(self):
-
-        current = self.elapsed
-
-        if current > self.longest_ms:
-
-            self.longest_ms = current
-
-            try:
-                RECORD_FILE.write_text(
-                    json.dumps(
-                        {"longest_ms": current},
-                        indent=4
-                    ),
-                    encoding="utf-8"
-                )
-
-            except OSError as error:
-                print("Cannot save record:", error)
-
-            self.refresh_record_label()
-
-   
-    # RECORD LABEL
-
-
-    def refresh_record_label(self):
-
-        self.record_label.setText(
-            f"RECORD: {format_ms(self.longest_ms)}"
-        )
-
- 
-    # SNOW ANIMATION
-
+    # ---------- Background Animation ----------
 
     def animate_background(self):
 
@@ -728,98 +631,343 @@ class Stopwatch(QWidget):
                 snow["y"] = -5
 
                 snow["x"] = random.randint(
+
                     0, self.width()
+
                 )
 
         self.light_phase += 1
 
         self.update()
 
+    # ---------- Draw Snow & Christmas Lights ----------
 
-    # DRAW CHRISTMAS LIGHTS & SNOW
-   
     def paintEvent(self, event):
+
+        super().paintEvent(event)
 
         painter = QPainter(self)
 
         painter.setRenderHint(ANTIALIAS)
 
-        # Snow
         painter.setPen(NO_PEN)
+
+        # Background
+
+        painter.fillRect(
+
+            self.rect(),
+
+            QColor("#10251D")
+
+        )
+
+        # Draw snow
 
         for snow in self.snowflakes:
 
             painter.setBrush(
+
                 QColor(255, 255, 255, 190)
+
             )
 
             painter.drawEllipse(
+
                 QPointF(snow["x"], snow["y"]),
+
                 snow["size"],
+
                 snow["size"]
+
             )
 
-        # Christmas light wire
-        painter.setPen(
-            QPen(QColor("#C5A044"), 2)
-        )
+        # Draw Christmas lights
 
-        painter.drawLine(
-            0, 12, self.width(), 12
-        )
+        for i, x in enumerate(
 
-        # Christmas bulbs
-        for i in range(12):
+            range(20, self.width(), 35)
 
-            x = i * (
-                self.width() / 11
-            )
+        ):
 
             color = self.light_colors[
-                (i + self.light_phase // 5)
+
+                (i + self.light_phase // 8)
+
                 % len(self.light_colors)
+
             ]
 
-            painter.setPen(NO_PEN)
             painter.setBrush(color)
 
             painter.drawEllipse(
-                QPointF(x, 17),
+
+                QPointF(x, 15),
+
                 6,
-                8
+
+                6
+
             )
 
         painter.end()
 
-  
-    # CLOSE
-   
+    # ---------- Keyboard Shortcut ----------
 
-    def closeEvent(self, event):
+    def init_shortcuts(self):
+
+        # Spacebar = Start / Stop
+
+        self.space = QShortcut(
+
+            QKeySequence("Space"),
+
+            self
+
+        )
+
+        self.space.activated.connect(
+
+            self.toggle
+
+        )
+
+    # ---------- Stopwatch Core ----------
+
+    def start(self):
+
+        if not self.timer.isActive():
+
+            self.clock.start()
+
+            self.timer.start(10)
+
+    def stop(self):
+
+        if self.timer.isActive():
+
+            self.update_display()
+
+            self.timer.stop()
+
+        self.check_record()
+
+    def reset(self):
 
         self.stop()
 
-        self.animation_timer.stop()
+        self.time = QTime(0, 0, 0)
 
-        event.accept()
+        self.last_lap_ms = 0
 
+        self.lap_count = 0
 
+        self.lap_list.clear()
 
-# MAIN
+        self.time_label.setText(
 
+            format_ms(0)
+
+        )
+
+    def toggle(self):
+
+        if self.timer.isActive():
+
+            self.stop()
+
+        else:
+
+            self.start()
+
+    def elapsed_ms(self) -> int:
+
+        return QTime(0, 0, 0).msecsTo(
+
+            self.time
+
+        )
+
+    def update_display(self):
+
+        self.time = self.time.addMSecs(
+
+            self.clock.restart()
+
+        )
+
+        self.time_label.setText(
+
+            format_ms(self.elapsed_ms())
+
+        )
+
+    # ---------- Challenge 1: Lap ----------
+
+    def lap(self):
+
+        if not self.timer.isActive():
+
+            return
+
+        self.update_display()
+
+        total = self.elapsed_ms()
+
+        split = total - self.last_lap_ms
+
+        self.last_lap_ms = total
+
+        self.lap_count += 1
+
+        self.lap_list.addItem(
+
+            f"Lap {self.lap_count:02d}   "
+
+            f"{format_ms(split)}   "
+
+            f"(รวม {format_ms(total)})"
+
+        )
+
+        self.lap_list.scrollToBottom()
+
+    # ---------- Challenge 2: Longest Record ----------
+
+    def load_record(self) -> int:
+
+        try:
+
+            return int(
+
+                json.loads(
+
+                    RECORD_FILE.read_text()
+
+                )["longest_ms"]
+
+            )
+
+        except (
+
+            OSError,
+
+            KeyError,
+
+            TypeError,
+
+            ValueError,
+
+            json.JSONDecodeError
+
+        ):
+
+            return 0
+
+    def check_record(self):
+
+        current = self.elapsed_ms()
+
+        if current > self.longest_ms:
+
+            self.longest_ms = current
+
+            try:
+
+                RECORD_FILE.write_text(
+
+                    json.dumps({
+
+                        "longest_ms": current
+
+                    })
+
+                )
+
+            except OSError as error:
+
+                print("Cannot save record:", error)
+
+            self.refresh_record_label()
+
+    def refresh_record_label(self):
+
+        self.record_label.setText(
+
+            f"Longest Time: "
+
+            f"{format_ms(self.longest_ms)}"
+
+        )
+
+    # ---------- Weather API ----------
+
+    def show_weather(self):
+
+        try:
+
+            url = (
+
+                "https://api.open-meteo.com"
+
+                "/v1/forecast"
+
+            )
+
+            params = {
+
+                "latitude": 13.7563,
+
+                "longitude": 100.5018,
+
+                "current": "temperature_2m"
+
+            }
+
+            response = requests.get(
+
+                url,
+
+                params=params,
+
+                timeout=5
+
+            )
+
+            response.raise_for_status()
+
+            data = response.json()
+
+            temp = data["current"]["temperature_2m"]
+
+            self.weather_btn.setText(
+
+                f"Bangkok: {temp} °C"
+
+            )
+
+        except Exception:
+
+            self.weather_btn.setText(
+
+                "Weather unavailable"
+
+            )
+
+# ---------- Main Program ----------
 
 if __name__ == "__main__":
 
     app = QApplication(sys.argv)
 
-    app.setApplicationName(
-        "Christmas Stopwatch"
-    )
+    win = Stopwatch()
 
-    window = Stopwatch()
-    window.show()
+    win.show()
 
     if BINDING == "PyQt5":
+
         sys.exit(app.exec_())
+
     else:
+
         sys.exit(app.exec())
