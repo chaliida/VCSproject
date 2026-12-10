@@ -1,2 +1,5 @@
 PyQt5>=5.15
+HEAD
 tzdata
+
+67c4486262ec6ed001f3175d8d1fd6856b24ea77
