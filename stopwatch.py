@@ -7,7 +7,7 @@ import random
 import math
 import requests
 from pathlib import Path
-from PyQt5.QtCore import QElapsedTimer, QTimer, Qt, QPointF
+from PyQt5.QtCore import QElapsedTimer, QTimer, Qt, QPointF ,QDateTime , QLocale
 from PyQt5.QtGui import QFont, QKeySequence, QPainter, QColor
 from PyQt5.QtWidgets import (QApplication, QHBoxLayout, QLabel, QListWidget,
                              QPushButton, QShortcut, QVBoxLayout, QWidget)
