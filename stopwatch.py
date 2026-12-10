@@ -2,6 +2,7 @@
 import json
 import sys
 from pathlib import Path
+import requests
 
 try:
     from PyQt5.QtCore import QElapsedTimer, QTime, QTimer, Qt  # type: ignore
@@ -67,7 +68,8 @@ class Stopwatch(QWidget):
         self.stop_btn = QPushButton("Stop")
         self.reset_btn = QPushButton("Reset")
         self.lap_btn = QPushButton("Lap")   # [Challenge 1]
-        for b in (self.start_btn, self.stop_btn, self.reset_btn, self.lap_btn):
+        self.weather_btn = QPushButton("Weather")
+        for b in (self.start_btn, self.stop_btn, self.reset_btn, self.lap_btn, self.weather_btn):
             b.setFont(QFont("Segoe UI", 24, QFont.Bold))
             b.setFocusPolicy(Qt.NoFocus)    # กัน Space ไปกดปุ่มซ้ำกับ shortcut
 
@@ -75,9 +77,10 @@ class Stopwatch(QWidget):
         self.stop_btn.clicked.connect(self.stop)
         self.reset_btn.clicked.connect(self.reset)
         self.lap_btn.clicked.connect(self.lap)
+        self.weather_btn.clicked.connect(self.show_weather)
 
         buttons = QHBoxLayout()
-        for b in (self.start_btn, self.stop_btn, self.reset_btn, self.lap_btn):
+        for b in (self.start_btn, self.stop_btn, self.reset_btn, self.lap_btn, self.weather_btn):
             buttons.addWidget(b)
 
         self.lap_list = QListWidget()       # [Challenge 1] รายการเวลา Lap
@@ -156,7 +159,21 @@ class Stopwatch(QWidget):
     def refresh_record_label(self):
         self.record_label.setText(f"Longest Time: {format_ms(self.longest_ms)}")
 
-
+    def show_weather(self):
+        try:
+            url = "https://api.open-meteo.com/v1/forecast"
+            params = {
+                "latitude": 13.7563,
+                "longitude": 100.5018,
+                "current": "temperature_2m"
+            }
+            response = requests.get(url, params=params, timeout=5)
+            response.raise_for_status()
+            data = response.json()
+            temp = data["current"]["temperature_2m"]
+            self.weather_btn.setText(f"Bangkok: {temp} °C")
+        except Exception:
+            self.weather_btn.setText("Weather unavailable")
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     win = Stopwatch()
