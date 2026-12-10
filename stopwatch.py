@@ -1,6 +1,8 @@
 """Project 20: PyQt5 Stopwatch (+ Lap, Longest-time record, Space shortcut)"""
 import json
 import sys
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 try:
@@ -28,8 +30,7 @@ except ImportError:
             Key_Space = _Qt.Key.Key_Space
 
 RECORD_FILE = Path(__file__).with_name("record.json")
-
-
+BKK = ZoneInfo("Asia/Bangkok")
 def format_ms(ms: int) -> str:
     """แปลง milliseconds -> 'hh:mm:ss.cc' (ทศนิยม 2 ตำแหน่ง)"""
     cs = ms // 10
@@ -54,7 +55,7 @@ class Stopwatch(QWidget):
         self.init_ui()
         self.init_shortcuts()
         self.refresh_record_label()
-
+        self.setup_clock()
     # ---------- UI ----------
     def init_ui(self):
         self.time_label = QLabel(format_ms(0))
@@ -155,6 +156,21 @@ class Stopwatch(QWidget):
 
     def refresh_record_label(self):
         self.record_label.setText(f"Longest Time: {format_ms(self.longest_ms)}")
+
+    # ---------- Extra: Bangkok clock ----------
+    def setup_clock(self):
+        self.clock_label = QLabel()
+        self.clock_label.setAlignment(Qt.AlignCenter)
+        self.clock_label.setFont(QFont("Segoe UI", 16))
+        self.layout().insertWidget(0, self.clock_label)   # ใส่บนสุดของหน้าต่าง
+        self.clock_timer = QTimer(self)
+        self.clock_timer.timeout.connect(self.update_clock)
+        self.update_clock()
+        self.clock_timer.start(1000)
+
+    def update_clock(self):
+        now = datetime.now(BKK)
+        self.clock_label.setText(now.strftime("%d/%m/%Y  %H:%M:%S") + "  (Bangkok)")
 
 
 if __name__ == "__main__":
